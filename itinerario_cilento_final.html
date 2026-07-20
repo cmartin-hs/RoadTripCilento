@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Itinerario Cilento Final</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Georgia', serif; background: #f5f0e8; color: #2c2c2c; min-height: 100vh; }
+  
+  header {
+    background: linear-gradient(135deg, #1a4a6b 0%, #0d6e8a 50%, #0a8a7a 100%);
+    color: white; padding: 28px 20px 20px; text-align: center;
+  }
+  header h1 { font-size: 1.7em; letter-spacing: 2px; margin-bottom: 6px; }
+  header p { font-size: 0.88em; opacity: 0.85; letter-spacing: 1px; }
+
+  .bases-bar {
+    background: #0d6e8a; color: white;
+    display: flex; justify-content: center; flex-wrap: wrap;
+    gap: 6px; padding: 10px 12px; font-size: 0.75em;
+  }
+  .base-pill {
+    background: rgba(255,255,255,0.15); border-radius: 20px;
+    padding: 4px 12px; display: flex; align-items: center; gap: 5px;
+  }
+
+  .nav {
+    display: flex; overflow-x: auto; background: white;
+    border-bottom: 2px solid #e0d8cc; padding: 0 4px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .nav button {
+    flex: 0 0 auto; padding: 12px 13px 10px;
+    border: none; background: none; cursor: pointer;
+    font-size: 0.72em; font-family: inherit; color: #666;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+    white-space: nowrap; line-height: 1.4; text-align: center;
+  }
+  .nav button.active { color: #0d6e8a; border-bottom-color: #0d6e8a; font-weight: bold; }
+  .nav button:hover { color: #0d6e8a; background: #f0f8fa; }
+  .nav button .daynum { font-size: 1.4em; display: block; font-weight: bold; line-height: 1; }
+
+  .day-panel { display: none; padding: 16px 14px 48px; max-width: 700px; margin: 0 auto; }
+  .day-panel.active { display: block; }
+
+  .day-header {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin-bottom: 18px; padding: 14px;
+    background: white; border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .day-badge {
+    background: linear-gradient(135deg, #1a4a6b, #0d6e8a);
+    color: white; min-width: 54px; height: 54px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; font-size: 0.6em; text-align: center;
+    line-height: 1.3; flex-shrink: 0;
+  }
+  .day-badge strong { font-size: 1.8em; display: block; line-height: 1; }
+  .day-info h2 { font-size: 1.15em; color: #1a4a6b; margin-bottom: 3px; }
+  .day-info .subtitle { font-size: 0.82em; color: #888; font-style: italic; }
+  .day-info .fecha { font-size: 0.78em; color: #0d6e8a; font-weight: bold; margin-bottom: 3px; }
+
+  .base-tag {
+    display: inline-block; border-radius: 20px; padding: 3px 10px;
+    font-size: 0.72em; margin-top: 5px; font-weight: bold;
+  }
+  .base-1 { background: #fff0e0; color: #c0560a; }
+  .base-2 { background: #e8f0ff; color: #2a4a9a; }
+  .base-3 { background: #e0f5ee; color: #0a7a50; }
+  .base-4 { background: #f5e8ff; color: #6a2a9a; }
+
+  .pill-dist {
+    background: #e8f4f8; color: #0d6e8a; border-radius: 20px;
+    padding: 5px 12px; font-size: 0.78em;
+    display: inline-flex; align-items: center; gap: 5px; margin-bottom: 14px;
+  }
+
+  .section-label {
+    font-size: 0.68em; letter-spacing: 2px; text-transform: uppercase;
+    color: #bbb; padding: 14px 0 6px;
+  }
+
+  .activity {
+    background: white; border-radius: 10px; margin-bottom: 10px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.06); overflow: hidden;
+    border-left: 4px solid #ccc;
+  }
+  .activity.cultura { border-left-color: #c0392b; }
+  .activity.playa   { border-left-color: #0d6e8a; }
+  .activity.pueblo  { border-left-color: #8e44ad; }
+  .activity.comer   { border-left-color: #e67e22; }
+  .activity.dormir  { border-left-color: #27ae60; }
+  .activity.barca   { border-left-color: #0066cc; }
+  .activity.ruta    { border-left-color: #f39c12; }
+
+  .act-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; cursor: pointer;
+  }
+  .act-icon { font-size: 1.3em; flex-shrink: 0; }
+  .act-titles { flex: 1; }
+  .act-title { font-size: 0.92em; font-weight: bold; color: #2c2c2c; }
+  .act-time { font-size: 0.72em; color: #999; margin-top: 1px; }
+  .act-chev { color: #bbb; font-size: 0.75em; transition: transform 0.2s; flex-shrink: 0; }
+  .activity.open .act-chev { transform: rotate(90deg); }
+
+  .act-body {
+    display: none; padding: 0 14px 12px 42px;
+    font-size: 0.86em; line-height: 1.75; color: #444;
+    border-top: 1px solid #f0ece4;
+  }
+  .activity.open .act-body { display: block; }
+
+  .tip {
+    background: #fffbf0; border: 1px solid #f0d88a;
+    border-radius: 8px; padding: 9px 11px;
+    font-size: 0.82em; color: #7a6020; margin-top: 9px;
+  }
+  .tip::before { content: "💡 "; }
+
+  .stars { color: #f0c040; }
+  .tag {
+    display: inline-block; background: #eef7fa; color: #0d6e8a;
+    border-radius: 20px; padding: 2px 9px;
+    font-size: 0.73em; margin: 3px 2px 0 0;
+  }
+  .tag.orange { background: #fff3e0; color: #c06000; }
+  .tag.green  { background: #e8f8f0; color: #0a7a50; }
+
+  .contact-box {
+    background: #f0f8fa; border-radius: 8px; padding: 10px 12px;
+    margin-top: 9px; font-size: 0.83em; color: #1a4a6b;
+  }
+  .contact-box a { color: #0d6e8a; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🗺 CILENTO · ITINERARIO FINAL</h1>
+  <p>Orbetello → Paestum → Castellabate → Palinuro → Malvito</p>
+</header>
+
+<div class="bases-bar">
+  <div class="base-pill">🟠 Base 1: Paestum (noches 1-2)</div>
+  <div class="base-pill">🔵 Base 2: San Marco (noches 3-4)</div>
+  <div class="base-pill">🟢 Base 3: Palinuro (noches 5-7-8)</div>
+  <div class="base-pill">🟣 Base 4: Malvito (noche 9)</div>
+</div>
+
+<nav class="nav">
+  <button class="active" onclick="show(0)"><span class="daynum">1</span>Sáb 26<br>Llegada</button>
+  <button onclick="show(1)"><span class="daynum">2</span>Dom 27<br>Paestum</button>
+  <button onclick="show(2)"><span class="daynum">3</span>Lun 28<br>Agropoli</button>
+  <button onclick="show(3)"><span class="daynum">4</span>Mar 29<br>Barca N</button>
+  <button onclick="show(4)"><span class="daynum">5</span>Mié 30<br>→Palinuro</button>
+  <button onclick="show(5)"><span class="daynum">6</span>Jue 31<br>Barca S</button>
+  <button onclick="show(6)"><span class="daynum">7</span>Vie 1<br>Palinuro</button>
+  <button onclick="show(7)"><span class="daynum">8</span>Sáb 2<br>Libre</button>
+  <button onclick="show(8)"><span class="daynum">9</span>Dom 3<br>→Malvito</button>
+</nav>
+
+<!-- ====== DÍA 1 ====== -->
+<div class="day-panel active" id="p0">
+  <div class="day-header">
+    <div class="day-badge"><strong>1</strong>SÁB</div>
+    <div class="day-info">
+      <div class="fecha">Sábado 26 julio</div>
+      <h2>Orbetello → Paestum</h2>
+      <div class="subtitle">Viaje, templos, primera noche</div>
+      <span class="base-tag base-1">🟠 Base 1 · Paestum</span>
+    </div>
+  </div>
+  <div class="pill-dist">🚗 ~3h · 280 km por A1 + SS18</div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity ruta">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🚗</span>
+      <div class="act-titles"><div class="act-title">Salida de Orbetello</div><div class="act-time">8:30h recomendado</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Toma la A1 dirección sur hasta Salerno, luego SS18 costera. Llegas a mediodía. El trayecto es cómodo, sin peajes complicados.
+      <div class="tip">Para en una gasolinera cerca de Paestum — desde la SS18 ya se ven los templos griegos asomando entre los campos. Ya impresiona desde el coche.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Mediodía</div>
+  <div class="activity comer">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🧀</span>
+      <div class="act-titles"><div class="act-title">Mozzarella di bufala — primera toma de contacto</div><div class="act-time">13:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      La zona de Paestum es la capital mundial de la mozzarella di bufala. Come en cualquier caseificio de la SS18 — la mozzarella recién hecha con tomate y aceite local es probablemente el mejor bocado del viaje. ~4-5€/250g.
+      <div class="tip">Caseificio Barlotti (Via Magna Graecia) es uno de los más recomendados. No reserves restaurante — entra en cualquier caseificio.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity cultura">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏛️</span>
+      <div class="act-titles"><div class="act-title">Parco Archeologico di Paestum</div><div class="act-time">15:00–18:30h · Entrada ~13€ · Abre 8:30h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Tres templos griegos del siglo VI a.C. en estado casi perfecto — mejores que muchos de Atenas. El <strong>Templo de Neptuno</strong> es el más imponente. La <strong>Basílica</strong> la más antigua. Entra con la app oficial para el audioguía.<br><br>
+      <span class="tag">~2.5h para el recinto</span>
+      <span class="tag orange">1er domingo del mes: gratis</span>
+      <div class="tip">La luz del atardecer sobre los templos es mágica — por eso entrar a las 15h es mejor que al mediodía.</div>
+    </div>
+  </div>
+
+  <div class="activity cultura">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏺</span>
+      <div class="act-titles"><div class="act-title">Museo Nazionale di Paestum</div><div class="act-time">Al salir del parque · Incluido en ticket</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      No te lo saltes. Aquí está la <strong>Tumba del Nadador</strong> — la única pintura figurativa griega de la Magna Grecia. Un hombre zambulléndose pintado hace 2.500 años. Perturbadoramente moderna. 20 minutos bastan.
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B Cilento Paestum · Check-in</div><div class="act-time">Noche 1 de 2</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      <span class="stars">★★★★★</span> 4.9/5 · Sergio y familia. Desayuno km0: naranjas del jardín, mermeladas y huevos caseros. Entre el yacimiento y la playa.
+      <div class="contact-box">📞 +39 327 902 9041</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== DÍA 2 ====== -->
+<div class="day-panel" id="p1">
+  <div class="day-header">
+    <div class="day-badge"><strong>2</strong>DOM</div>
+    <div class="day-info">
+      <div class="fecha">Domingo 27 julio</div>
+      <h2>Capaccio Vecchio + Playa</h2>
+      <div class="subtitle">Pueblo medieval sobre los templos · Arena fina · Atardecer único</div>
+      <span class="base-tag base-1">🟠 Base 1 · Paestum</span>
+    </div>
+  </div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity pueblo">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏘️</span>
+      <div class="act-titles"><div class="act-title">Capaccio Vecchio</div><div class="act-time">9:30–11:00h · 10 min en coche</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      El pueblo medieval en lo alto de la colina directamente sobre Paestum. Desde aquí arriba ves los tres templos griegos abajo y el mar detrás — una perspectiva que no tienes desde el yacimiento. Callejuelas tranquilas, sin turismo.
+      <div class="tip">Llega antes de las 10h para el paseo fresco. Hay un bar con terraza con vistas directas a los templos — toma el café ahí.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Mediodía y tarde</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏖️</span>
+      <div class="act-titles"><div class="act-title">Playa de Paestum · Hera Beach o zona libre</div><div class="act-time">11:30–19:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Día largo de playa. La costa de Paestum es de arena fina kilométrica. Dos opciones:<br><br>
+      🏖️ <strong>Hera Beach</strong> (lido organizado, ⭐4.8) — sombrillas bien espaciadas, buen bar, agua limpia. Tel: +39 349 221 4392<br>
+      🆓 <strong>Playa libre</strong> al lado — igual de buena, parking ~5€/día
+      <div class="tip">El momento mágico es al atardecer: desde la playa se ven los templos griegos recortados contra el cielo. Una imagen que no se olvida.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity comer">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🍷</span>
+      <div class="act-titles"><div class="act-title">Cena en Capaccio Scalo</div><div class="act-time">20:30h · 10 min</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      El pueblo urbano sobre la colina tiene restaurantes locales sin precio turístico. Pide <em>fusilli al ragù di bufala</em> — pasta local con ragú de búfala. Vino: Fiano di Avellino o Aglianico del Cilento.
+    </div>
+  </div>
+
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B Cilento Paestum · Noche 2</div><div class="act-time">Última noche en Paestum</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">Mañana sales hacia el sur. Recoge y prepara para el cambio de base.</div>
+  </div>
+</div>
+
+<!-- ====== DÍA 3 ====== -->
+<div class="day-panel" id="p2">
+  <div class="day-header">
+    <div class="day-badge"><strong>3</strong>LUN</div>
+    <div class="day-info">
+      <div class="fecha">Lunes 28 julio</div>
+      <h2>Agropoli → Castellabate pueblo</h2>
+      <div class="subtitle">Burgos medievales · Check-in San Marco · Reserva la barca</div>
+      <span class="base-tag base-2">🔵 Base 2 · San Marco di Castellabate</span>
+    </div>
+  </div>
+  <div class="pill-dist">🚗 Paestum→Agropoli: 20 min · Agropoli→San Marco: 25 min</div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity pueblo">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏰</span>
+      <div class="act-titles"><div class="act-title">Borgo medievale de Agropoli</div><div class="act-time">9:30–11:30h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Casco histórico medieval suspendido sobre el mar. Callejuelas, arcos de piedra, vistas a toda la bahía del Cilento que te espera. Sube al <strong>Castillo Angioino</strong> (entrada 1-2€) — desde arriba ves la costa entera que bajarás esta semana.
+      <span class="tag">~1.5h de paseo</span>
+      <div class="tip">Baja al puerto pequeño de Agropoli para el café antes de seguir — muy animado por la mañana.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Mediodía</div>
+  <div class="activity pueblo">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">⛵</span>
+      <div class="act-titles"><div class="act-title">Castellabate paese — el pueblo de arriba</div><div class="act-time">12:30–16:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      El pueblo medieval de Castellabate está en lo alto de una colina con vistas al mar. Callejuelas estrechas, flores en las ventanas, iglesia románica del s.XII. Completamente diferente al borgo costero de abajo. Come aquí — hay buenas trattorie locales sin precio turístico.
+      <div class="tip">Sube andando desde San Marco (20 min) o en coche. Por la mañana está casi desierto — los turistas llegan por la tarde.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏊</span>
+      <div class="act-titles"><div class="act-title">Baño en San Marco di Castellabate</div><div class="act-time">16:30–19:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Check-in en el B&B y primer baño. San Marco tiene una pequeña playa junto al puerto con agua turquesa. Zona tranquila, auténtica, sin masificación.
+    </div>
+  </div>
+
+  <div class="activity barca">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">📞</span>
+      <div class="act-titles"><div class="act-title">IMPORTANTE: Reserva la barca para mañana</div><div class="act-time">Esta tarde antes de las 19h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Llama esta tarde para reservar la excursión del martes. Julio es temporada alta — sin reserva te quedas sin plaza.
+      <div class="contact-box">
+        ⭐5.0 <strong>Alta Marea Sea-Tours</strong> · Andrea<br>
+        📞 +39 351 707 7208 · Sale del puerto de San Marco<br>
+        Ruta: Punta Licosa + calas salvajes + Ripa Rossa<br><br>
+        ⭐4.9 <strong>Cilento via Mare</strong> · Giovanni<br>
+        📞 +39 334 824 0638 · Misma ruta, también excelente
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B L'Aurora · San Marco · Check-in</div><div class="act-time">Noche 3 de 2</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      <span class="stars">★★★★★</span> 5.0/5 · Luigi. Vistas al mar desde la habitación, a 100m de la playa, desayuno en la habitación.
+      <div class="contact-box">📞 +39 351 234 0242</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== DÍA 4 ====== -->
+<div class="day-panel" id="p3">
+  <div class="day-header">
+    <div class="day-badge"><strong>4</strong>MAR</div>
+    <div class="day-info">
+      <div class="fecha">Martes 29 julio</div>
+      <h2>Barca — Punta Licosa y calas del norte</h2>
+      <div class="subtitle">Ripa Rossa · Cala salvaje · Faro de Punta Licosa</div>
+      <span class="base-tag base-2">🔵 Base 2 · San Marco di Castellabate</span>
+    </div>
+  </div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity barca">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">⛵</span>
+      <div class="act-titles"><div class="act-title">Excursión en barca — Punta Licosa</div><div class="act-time">9:00–13:00h · ~25-35€/persona</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      El patrón te lleva, para en las calas para que nades y te recoge — tú no haces nada más que disfrutar. Ruta típica:<br><br>
+      🟢 <strong>Ripa Rossa</strong> — cala con roca roja y agua verde esmeralda, fondos rocosos para snorkel<br>
+      🔵 <strong>Punta Licosa</strong> — faro en la punta del cabo, aguas turquesas cristalinas, Área Marina Protegida<br>
+      🏝️ <strong>Isolotto di Licosa</strong> — pequeña isla frente al cabo, posible parada para nadar<br><br>
+      <span class="tag green">Área Marina Protegida</span>
+      <span class="tag">~3-4h de excursión</span>
+      <div class="tip">Lleva snorkel — los fondos de Punta Licosa son de los más ricos en fauna marina del Cilento. El patrón sabe exactamente donde hay más peces.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏖️</span>
+      <div class="act-titles"><div class="act-title">Playa libre en Santa Maria di Castellabate</div><div class="act-time">15:00–19:00h · 5 min de San Marco</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Una de las playas con Bandera Azul más antiguas de Italia. Agua cristalina, fondo rocoso, tranquila. Perfecta para la tarde después de la barca.
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity comer">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🐟</span>
+      <div class="act-titles"><div class="act-title">Cena en el puerto de San Marco</div><div class="act-time">20:30h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Los restaurantes del puerto de San Marco son auténticos y buenos. Pide pescado del día — <em>orata alla griglia</em> o <em>zuppa di pesce</em>. El restaurante de la familia de Andrea (el de Alta Marea) es uno de los mejores según sus clientes.
+    </div>
+  </div>
+
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B L'Aurora · Noche 4</div><div class="act-time">Última noche en Castellabate</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">Mañana te mudas a Palinuro. Prepara las maletas.</div>
+  </div>
+</div>
+
+<!-- ====== DÍA 5 ====== -->
+<div class="day-panel" id="p4">
+  <div class="day-header">
+    <div class="day-badge"><strong>5</strong>MIÉ</div>
+    <div class="day-info">
+      <div class="fecha">Miércoles 30 julio</div>
+      <h2>Acciaroli → Pisciotta → Palinuro</h2>
+      <div class="subtitle">Pueblos de camino · Baño en Pisciotta · Check-in base sur</div>
+      <span class="base-tag base-3">🟢 Base 3 · Palinuro</span>
+    </div>
+  </div>
+  <div class="pill-dist">🚗 San Marco→Acciaroli: 40 min · Acciaroli→Pisciotta: 30 min · Pisciotta→Palinuro: 40 min</div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity pueblo">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">⚓</span>
+      <div class="act-titles"><div class="act-title">Acciaroli — el pueblo de Hemingway</div><div class="act-time">10:00–12:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Pueblo pesquero auténtico donde Hemingway pasaba temporadas largas. Se dice que los viejos pescadores de aquí le inspiraron <em>El Viejo y el Mar</em>. Puerto pequeño, casas blancas, sin turistadas. Paseo por el puerto y café en el bar de la plaza.
+      <div class="tip">Acciaroli es también famosa porque sus habitantes son estadísticamente los más longevos de Italia — atribuido a la dieta mediterránea y al romero local.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Mediodía</div>
+  <div class="activity pueblo">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🫒</span>
+      <div class="act-titles"><div class="act-title">Pisciotta + playa de la Marinella</div><div class="act-time">12:30–16:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Pueblo medieval con olivos milenarios (variedad Pisciottana, >1.000 años). Las <em>alici di menaica</em> (anchoas curadas en sal) que se hacen aquí son un producto Slow Food único en el mundo — cómpralas si ves una tienda.<br><br>
+      La <strong>Spiaggia della Marinella</strong> abajo es una postal: aguas turquesas con olivos llegando casi hasta el agua. Come aquí con una buena ración de alici fritas.
+      <div class="tip">Las anchoas de Pisciotta se venden en tarros de vidrio — perfectas para llevar a casa.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity barca">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">📞</span>
+      <div class="act-titles"><div class="act-title">IMPORTANTE: Reserva barcas para jue y vie en Palinuro</div><div class="act-time">Llama mientras conduces o al llegar</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Reserva dos excursiones desde Palinuro: una para Punta Infreschi/Camerota (jueves) y otra para las cuevas de Palinuro (viernes). En julio se llenan rápido.
+      <div class="contact-box">
+        <strong>Cooperativa Cilento Mare</strong> · Marina di Camerota<br>
+        📞 +39 333 646 1240<br>
+        Ruta: Punta Infreschi + Cala Bianca<br><br>
+        <strong>Barcas del puerto de Palinuro</strong><br>
+        Busca en el puerto al llegar — hay varios patrones. Pide la ruta de cuevas (Grotta Azzurra + Grotta del Sangue + Arco Naturale)
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B El Dueno · Palinuro · Check-in</div><div class="act-time">Noches 5, 6, 7 y 8</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      <span class="stars">★★★★★</span> 4.7/5 · Señora Paola. Desayuno en el jardín con dulces caseros diferentes cada día — legendarios. Centro de Palinuro a 1 minuto andando.
+      <div class="contact-box">📞 +39 328 846 0064 · <a href="http://www.bbpalinuro.com">bbpalinuro.com</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== DÍA 6 ====== -->
+<div class="day-panel" id="p5">
+  <div class="day-header">
+    <div class="day-badge"><strong>6</strong>JUE</div>
+    <div class="day-info">
+      <div class="fecha">Jueves 31 julio</div>
+      <h2>Barca — Punta Infreschi y Cala Bianca</h2>
+      <div class="subtitle">Las calas más salvajes del Cilento sur · Aguas increíbles</div>
+      <span class="base-tag base-3">🟢 Base 3 · Palinuro</span>
+    </div>
+  </div>
+  <div class="pill-dist">🚗 Palinuro → Marina di Camerota: 25 min</div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity barca">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">⛵</span>
+      <div class="act-titles"><div class="act-title">Barca — Punta Infreschi + Cala Bianca</div><div class="act-time">Sale de Marina di Camerota · 9:00–13:30h · ~30-40€</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      La Cooperativa Cilento Mare (⭐4.5, 610 valoraciones) hace esta ruta desde el puerto de Camerota:<br><br>
+      🏖️ <strong>Cala Bianca</strong> — agua blanca-turquesa sobre cuarzo, rodeada de acantilados. La cala más espectacular del Cilento. Inaccesible por tierra.<br>
+      🌊 <strong>Baia degli Infreschi</strong> — bahía dentro de la Riserva Naturale Marina. Aguas de color imposible, fondos ricos. La barca para aquí para nadar.<br>
+      🔵 <strong>Calas intermedias</strong> — el patrón conoce varias calas sin nombre entre Camerota y los Infreschi que no aparecen en ningún mapa.<br><br>
+      <span class="tag green">Riserva Naturale Marina</span>
+      <span class="tag">~4h de excursión</span>
+      <div class="tip">Lleva mucha agua, protector solar, snorkel y algo de comer. Estas calas no tienen nada — solo mar y roca. Es su gracia.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🌊</span>
+      <div class="act-titles"><div class="act-title">Spiaggia Calanca · Marina di Camerota</div><div class="act-time">15:00–18:30h · Antes de volver a Palinuro</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      <span class="stars">★★★★</span> 4.3/5 · La mejor playa urbana de Camerota. Rodeada de cuevas, aguas cristalinas con cambios de color intenso. Tienes la tarde libre aquí antes de volver a Palinuro.
+    </div>
+  </div>
+
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B El Dueno · Noche 6</div><div class="act-time">Vuelves a Palinuro (25 min)</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">Cena en el centro de Palinuro — buena noche de pescado para celebrar las calas.</div>
+  </div>
+</div>
+
+<!-- ====== DÍA 7 ====== -->
+<div class="day-panel" id="p6">
+  <div class="day-header">
+    <div class="day-badge"><strong>7</strong>VIE</div>
+    <div class="day-info">
+      <div class="fecha">Viernes 1 agosto</div>
+      <h2>Barca — Cuevas de Palinuro</h2>
+      <div class="subtitle">Grotta Azzurra · Arco Natural · El mejor día del viaje</div>
+      <span class="base-tag base-3">🟢 Base 3 · Palinuro</span>
+    </div>
+  </div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity barca">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">⛵</span>
+      <div class="act-titles"><div class="act-title">Barca — Cuevas y Arco de Palinuro</div><div class="act-time">Sale del puerto de Palinuro · 9:00–13:00h · ~25-35€</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      La excursión estrella de Palinuro — el patrón te lleva a:<br><br>
+      🔵 <strong>Grotta Azzurra</strong> — caverna marina donde el agua brilla en azul eléctrico por refracción de la luz. Como Capri pero sin las colas ni los precios.<br>
+      🔴 <strong>Grotta del Sangue</strong> — cueva con minerales rojizos y formaciones espectaculares. Nombre dramático, visita increíble.<br>
+      🟢 <strong>Grotta Verde</strong> — interior verde esmeralda.<br>
+      🌊 <strong>Arco Naturale di Palinuro</strong> — el arco de roca sobre el mar donde rodaron <em>Jasón y los Argonautas</em> (1963). Parada para nadar debajo del arco.<br><br>
+      <span class="tag">~3-4h de excursión</span>
+      <span class="tag orange">Pide barca pequeña (6-8 personas)</span>
+      <div class="tip">Las barcas pequeñas pueden entrar en más cuevas que los barcos grandes. Negocia en el puerto la tarde anterior para conseguir una.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity ruta">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🥾</span>
+      <div class="act-titles"><div class="act-title">Paseo por el Capo Palinuro</div><div class="act-time">17:00–19:30h · Mejor con el fresco de la tarde</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      <span class="stars">★★★★★</span> 4.8/5 · El cabo es un promontorio salvaje con senderos de 1-2h y vistas sobre toda la bahía del Cilento. Al atardecer la luz es espectacular.
+      <div class="tip">Calzado con agarre. Lleva agua. Los miradores del extremo del cabo son de las mejores vistas del sur de Italia.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity comer">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🍷</span>
+      <div class="act-titles"><div class="act-title">Cena de celebración en Palinuro</div><div class="act-time">21:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      La mejor noche para una cena buena — <em>pesce spada</em> (pez espada local), <em>spaghetti alle vongole</em> y vino del Cilento. El centro de Palinuro en agosto de noche es muy animado.
+    </div>
+  </div>
+
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B El Dueno · Noche 7</div><div class="act-time"></div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">Todavía te quedan 2 noches más aquí. Sin prisa.</div>
+  </div>
+</div>
+
+<!-- ====== DÍA 8 ====== -->
+<div class="day-panel" id="p7">
+  <div class="day-header">
+    <div class="day-badge"><strong>8</strong>SÁB</div>
+    <div class="day-info">
+      <div class="fecha">Sábado 2 agosto</div>
+      <h2>Día libre en Palinuro</h2>
+      <div class="subtitle">Sin agenda · Playa, mercado, paseo · El mejor día para no hacer nada</div>
+      <span class="base-tag base-3">🟢 Base 3 · Palinuro</span>
+    </div>
+  </div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏖️</span>
+      <div class="act-titles"><div class="act-title">Playa del Mingardo o Cala dell'Arco</div><div class="act-time">9:30–13:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Dos opciones para la mañana:<br><br>
+      🏖️ <strong>Spiaggia del Mingardo</strong> — playa larga y salvaje al norte de Palinuro, poco concurrida, acceso fácil en coche.<br>
+      🌊 <strong>Cala dell'Arco</strong> — la cala junto al arco natural, perfecta para nadar con snorkel entre las rocas.
+    </div>
+  </div>
+
+  <div class="section-label">Mediodía</div>
+  <div class="activity pueblo">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛍️</span>
+      <div class="act-titles"><div class="act-title">Mercado y centro de Palinuro</div><div class="act-time">12:00–14:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Los sábados hay mercado en el centro del pueblo — productos locales, quesos, embutidos, miel del Cilento. Buena oportunidad para comprar cosas para llevar a casa. Come en una de las terrazas del centro.
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🌅</span>
+      <div class="act-titles"><div class="act-title">Tarde de playa · Último atardecer en el Cilento</div><div class="act-time">16:00–20:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Último atardecer en el mar Tirreno. Palinuro tiene uno de los atardeceres más bonitos de la costa — el sol cae directamente sobre el agua desde el cabo.
+      <div class="tip">Sube al Capo Palinuro para el atardecer si el día anterior no tuviste tiempo de subir tarde. La vista de noche con el faro encendido es especial.</div>
+    </div>
+  </div>
+
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B El Dueno · Noche 8 · Última en Palinuro</div><div class="act-time"></div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">Mañana sales hacia Malvito. Recoge con calma esta noche.</div>
+  </div>
+</div>
+
+<!-- ====== DÍA 9 ====== -->
+<div class="day-panel" id="p8">
+  <div class="day-header">
+    <div class="day-badge"><strong>9</strong>DOM</div>
+    <div class="day-info">
+      <div class="fecha">Domingo 3 agosto</div>
+      <h2>Palinuro → Praia a Mare → Malvito</h2>
+      <div class="subtitle">Último baño · Isola di Dino · Llegada a Calabria</div>
+      <span class="base-tag base-4">🟣 Base 4 · Malvito</span>
+    </div>
+  </div>
+  <div class="pill-dist">🚗 Palinuro→Praia: 1h20 · Praia→Malvito: 40 min</div>
+
+  <div class="section-label">Mañana</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏊</span>
+      <div class="act-titles"><div class="act-title">Último baño en Palinuro · Salida tranquila</div><div class="act-time">9:00–11:00h</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">Un último baño antes de recoger y salir. Sin prisa — Praia a Mare está a 1h20 y Malvito a 2h total.</div>
+  </div>
+
+  <div class="section-label">Mediodía</div>
+  <div class="activity playa">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🏝️</span>
+      <div class="act-titles"><div class="act-title">Praia a Mare + Isola di Dino</div><div class="act-time">13:00–17:00h · Primera parada en Calabria</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      Praia a Mare tiene enfrente la Isola di Dino — una pequeña isla con cuevas marinas accesible en kayak o paddleboard desde la playa (15 min remando, ~15€/hora de alquiler). Las cuevas de la isla son espectaculares. 3 km de paseo marítimo muy animado.
+      <div class="tip">Alquila el kayak en la playa central. La cueva más grande de la isla tiene una laguna interior — el kayak entra perfectamente.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Tarde</div>
+  <div class="activity ruta">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🚗</span>
+      <div class="act-titles"><div class="act-title">Subida a Malvito por el valle del Crati</div><div class="act-time">17:30h · 40 min desde Praia</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      El tramo desde Praia al interior por la SP251 es bonito — subes del mar a los Apeninos calabreses. Malvito está a 500m de altitud. Un contraste total con la semana de costa: silencio, aire fresco, pueblo medieval.
+    </div>
+  </div>
+
+  <div class="section-label">Noche</div>
+  <div class="activity dormir">
+    <div class="act-header" onclick="tog(this)">
+      <span class="act-icon">🛏️</span>
+      <div class="act-titles"><div class="act-title">B&B Malvetum · Malvito · Check-in final</div><div class="act-time">Noche 9</div></div>
+      <span class="act-chev">▶</span>
+    </div>
+    <div class="act-body">
+      <span class="stars">★★★★★</span> 4.9/5 · Michele y Teresa. Nuevo, impecable, tarta casera de Teresa en el desayuno. Vistas al valle. Un final perfecto — pueblo medieval de montaña calabrés después de una semana de mar.
+      <div class="contact-box">📞 +39 338 662 9638 · <a href="http://www.bebmalvetum.it">bebmalvetum.it</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function show(i) {
+  document.querySelectorAll('.day-panel').forEach((p,j) => p.classList.toggle('active', j===i));
+  document.querySelectorAll('.nav button').forEach((b,j) => b.classList.toggle('active', j===i));
+}
+function tog(h) {
+  h.parentElement.classList.toggle('open');
+}
+</script>
+</body>
+</html>
